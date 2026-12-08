@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Divya Buzz Library</string>
+    <string name="offline_title">Internet Connection Nahi Hai</string>
+    <string name="offline_message">Kripya apna internet connection check karein aur dobara koshish karein.</string>
+    <string name="retry_button">Retry</string>
+    <string name="no_app_found">Is link ko open karne ke liye koi app nahi mila.</string>
+    <string name="file_chooser_error">File picker open nahi ho saka.</string>
+    <string name="downloading_file">File download ho rahi hai…</string>
+    <string name="downloading_named_file">Downloading %1$s…</string>
+    <string name="made_by">Made by Vaibhav Pandey</string>
+</resources>

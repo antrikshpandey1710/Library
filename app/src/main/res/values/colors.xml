@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_background">#FAFAFA</color>
+    <color name="brand_crimson">#DC2626</color>
+    <color name="brand_dark">#18181B</color>
+    <color name="ic_launcher_background">#DC2626</color>
+</resources>
