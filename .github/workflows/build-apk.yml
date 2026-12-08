@@ -32,26 +32,35 @@ jobs:
       - name: Build Release APK
         run: gradle assembleRelease
 
-      - name: Prepare shareable APK filename
+      - name: Prepare direct APK file
         run: cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/DivyaBuzzLibrary.apk
 
-      - name: Upload APK as Workflow Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: DivyaBuzzLibrary-APK
-          path: app/build/outputs/apk/release/DivyaBuzzLibrary.apk
-          if-no-files-found: error
-
-      - name: Publish APK to GitHub Release (Direct Download Link)
+      - name: Publish Direct Download APK (No ZIP)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: Divya Buzz Library APK (Latest)
           body: |
-            Latest Android WebView wrapper APK for **https://divyabuzzlibrary.vercel.app/**.
-
-            Download **DivyaBuzzLibrary.apk** directly below and install on your Android device.
+            Direct Android APK for **https://divyabuzzlibrary.vercel.app/** (No ZIP extraction needed).
 
             *Made by Vaibhav Pandey*
           make_latest: true
           files: app/build/outputs/apk/release/DivyaBuzzLibrary.apk
+
+      - name: Add Direct APK Download Link to Action Summary
+        run: |
+          DIRECT_URL="https://github.com/${{ github.repository }}/releases/latest/download/DivyaBuzzLibrary.apk"
+          {
+            echo "## Direct APK Download (No ZIP Extraction Needed)"
+            echo ""
+            echo "Tap the link below on your phone to download **DivyaBuzzLibrary.apk** directly:"
+            echo ""
+            echo "### [Download DivyaBuzzLibrary.apk](${DIRECT_URL})"
+            echo ""
+            echo "Shareable direct link:"
+            echo '```'
+            echo "${DIRECT_URL}"
+            echo '```'
+            echo ""
+            echo "_Made by Vaibhav Pandey_"
+          } >> "$GITHUB_STEP_SUMMARY"

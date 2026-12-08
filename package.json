@@ -1,0 +1,12 @@
+{
+  "name": "divya-buzz-library-wrapper",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node preview-server.mjs",
+    "start": "node preview-server.mjs",
+    "build": "./gradlew assembleDebug assembleRelease",
+    "lint": "node --check preview-server.mjs"
+  }
+}

@@ -11,8 +11,6 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -68,8 +66,6 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        configureSystemBars()
 
         val root = FrameLayout(this).apply {
             setBackgroundColor(Color.parseColor(COLOR_BG))
@@ -158,7 +154,11 @@ class MainActivity : Activity() {
         )
 
         setContentView(root)
+        configureSystemBars()
         registerBackNavigation()
+
+        // Safety fallback so splash never blocks the WebView if a third-party resource stalls
+        splashLayout.postDelayed({ dismissSplash(immediate = false) }, 2200L)
 
         if (savedInstanceState != null) {
             dismissSplash(immediate = true)
@@ -172,14 +172,18 @@ class MainActivity : Activity() {
     }
 
     private fun configureSystemBars() {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        @Suppress("DEPRECATION")
-        window.statusBarColor = Color.parseColor(COLOR_BG)
-        @Suppress("DEPRECATION")
-        window.navigationBarColor = Color.parseColor(COLOR_BG)
-        val controller = WindowInsetsControllerCompat(window, window.decorView)
-        controller.isAppearanceLightStatusBars = true
-        controller.isAppearanceLightNavigationBars = true
+        try {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            @Suppress("DEPRECATION")
+            window.statusBarColor = Color.parseColor(COLOR_BG)
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = Color.parseColor(COLOR_BG)
+            val controller = WindowInsetsControllerCompat(window, window.decorView)
+            controller.isAppearanceLightStatusBars = true
+            controller.isAppearanceLightNavigationBars = true
+        } catch (_: Exception) {
+            // Fall back safely to manifest theme defaults
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -266,6 +270,12 @@ class MainActivity : Activity() {
                 }
             }
 
+            override fun onPageCommitVisible(view: WebView?, url: String?) {
+                if (!hasMainFrameError) {
+                    dismissSplash(immediate = false)
+                }
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 swipeRefresh.isRefreshing = false
                 progressBar.visibility = View.GONE
@@ -273,7 +283,11 @@ class MainActivity : Activity() {
                     offlineLayout.visibility = View.GONE
                 }
                 dismissSplash(immediate = false)
-                CookieManager.getInstance().flush()
+                try {
+                    CookieManager.getInstance().flush()
+                } catch (_: Exception) {
+                    // Ignore cookie flush errors on restricted WebView environments
+                }
             }
         }
 
@@ -284,6 +298,9 @@ class MainActivity : Activity() {
                     View.VISIBLE
                 } else {
                     View.GONE
+                }
+                if (newProgress >= 75 && !hasMainFrameError) {
+                    dismissSplash(immediate = false)
                 }
             }
 
@@ -472,22 +489,12 @@ class MainActivity : Activity() {
     }
 
     private fun loadInitialUrl() {
-        if (!isNetworkAvailable()) {
-            hasMainFrameError = true
-            offlineLayout.visibility = View.VISIBLE
-            dismissSplash(immediate = true)
-            return
-        }
         hasMainFrameError = false
         offlineLayout.visibility = View.GONE
         webView.loadUrl(websiteUrl)
     }
 
     private fun retryLoading() {
-        if (!isNetworkAvailable()) {
-            Toast.makeText(this, getString(R.string.offline_title), Toast.LENGTH_SHORT).show()
-            return
-        }
         hasMainFrameError = false
         offlineLayout.visibility = View.GONE
         val currentUrl = webView.url
@@ -496,13 +503,6 @@ class MainActivity : Activity() {
         } else {
             webView.reload()
         }
-    }
-
-    private fun isNetworkAvailable(): Boolean {
-        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
-        val network = cm.activeNetwork ?: return false
-        val capabilities = cm.getNetworkCapabilities(network) ?: return false
-        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
     private fun openExternalUri(uri: Uri) {
