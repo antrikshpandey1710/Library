@@ -29,7 +29,20 @@ jobs:
         with:
           gradle-version: 8.11.1
 
-      - name: Build Release APK
+      - name: Decode optional custom release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/custom-release.keystore"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/custom-release.keystore" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build Release APK (Consistent Signing + Auto VersionCode)
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleRelease
 
       - name: Prepare direct APK file
@@ -39,9 +52,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Divya Buzz Library APK (Latest)
+          name: Divya Buzz Library APK (v1.0.${{ github.run_number }})
           body: |
             Direct Android APK for **https://divyabuzzlibrary.vercel.app/** (No ZIP extraction needed).
+
+            - **Package Name:** `com.vaibhavpandey.divyabuzzlibrary`
+            - **Version:** `1.0.${{ github.run_number }}`
+            - **Seamless Updates:** Installs directly over existing versions without uninstalling.
 
             *Made by Vaibhav Pandey*
           make_latest: true
@@ -53,11 +70,12 @@ jobs:
           {
             echo "## Direct APK Download (No ZIP Extraction Needed)"
             echo ""
-            echo "Tap the link below on your phone to download **DivyaBuzzLibrary.apk** directly:"
+            echo "Tap the link below on your phone to download and update **DivyaBuzzLibrary.apk** directly (no need to uninstall the previous version):"
             echo ""
-            echo "### [Download DivyaBuzzLibrary.apk](${DIRECT_URL})"
+            echo "### [Download DivyaBuzzLibrary.apk (v1.0.${{ github.run_number }})](${DIRECT_URL})"
             echo ""
-            echo "Shareable direct link:"
+            echo "- **Package Name:** \`com.vaibhavpandey.divyabuzzlibrary\`"
+            echo "- **Shareable direct link:**"
             echo '```'
             echo "${DIRECT_URL}"
             echo '```'

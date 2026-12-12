@@ -323,7 +323,7 @@ function renderHtml() {
         <div class="divider"></div>
         <div class="meta-row">
           <span class="meta-label">Package ID</span>
-          <span class="meta-value">com.divyabuzzlibrary.wrapper</span>
+          <span class="meta-value">com.vaibhavpandey.divyabuzzlibrary</span>
         </div>
         <div class="divider"></div>
         <div class="meta-row">
